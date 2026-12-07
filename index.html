@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F1EC">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>습관 기록</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#F3F1EC;--line:#E7E2D8;--ink:#1F2A24;--sub:#5F645D;--green:#3F5E4F;--green-d:#2F4A3E;--green-l:#E3EDE6;--red:#C2493B;--red-d:#A23A2E;--red-l:#F7E3DF;--today:#FBF0E1;--today-line:#EBD9BF;--orange:#D98A3D;--rest:#C9B9A0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:disabled{cursor:default}
+input,textarea{font:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.wrap{max-width:480px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:8px}
+.top .t{flex:1;display:flex;flex-direction:column;gap:2px}
+.top .date{font-size:13px;color:var(--sub)}
+.top h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.5px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid #E2DDD2;background:#fff;color:var(--green-d);display:flex;align-items:center;justify-content:center;position:relative}
+.dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#E6E2D7;border-radius:14px}
+.tab{height:44px;border-radius:11px;color:var(--sub);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px}
+.tab.on{background:#fff;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.tab.on.good{color:var(--green-d)}.tab.on.bad{color:var(--red-d)}
+.summary{background:var(--green-d);color:#fff;border-radius:18px;padding:16px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.summary span{display:block}.summary .l{font-size:11px;color:#C9D8CF}.summary .v{font-size:22px;font-weight:800}
+.add{display:flex;flex-direction:column;gap:8px;margin:0}
+.add .row{display:flex;gap:8px}
+.add input{flex:1;min-width:0;height:48px;border:1px solid #E2DDD2;border-radius:14px;padding:0 14px;font-size:16px;background:#fff;color:var(--ink)}
+.btn{height:48px;padding:0 20px;border-radius:14px;background:var(--green);color:#fff;font-size:15px;font-weight:700}
+.chips{display:flex;align-items:center;gap:6px}
+.chips .lb{font-size:12px;color:var(--sub);flex:none;padding-right:2px}
+.chip{flex:1;min-width:0;height:36px;border-radius:10px;font-size:13px;background:#fff;border:1px solid #E2DDD2;white-space:nowrap}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
+.dchips .chip{height:44px;font-size:14px;border-radius:12px}
+.weeknav{display:flex;align-items:center}
+.weeknav .ttl{flex:1;text-align:center;font-size:14px;font-weight:700}
+.navbtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--green-d)}
+.navbtn:disabled{color:#C9C4B8}
+.bar{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub);padding:0 2px}
+.sortbtn{font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;padding:8px 0;color:var(--green-d)}
+.bad-tab .sortbtn{color:var(--red-d)}
+.dayhead{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:8px 15px;margin:-8px 0;position:sticky;top:0;background:var(--bg);z-index:2}
+.dayhead div{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--sub)}
+.dayhead small{font-size:11px}
+.dayhead .td{font-weight:800;color:var(--green-d)}.bad-tab .dayhead .td{color:var(--red-d)}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.card.late{border-color:#EBCFC9}
+.card .row{display:flex;align-items:flex-start;gap:6px}
+.name{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;gap:4px;padding-top:2px}
+.nm{font-size:16px;font-weight:700;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.meta{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:8px}
+.badge{flex:none;margin-top:2px;padding:3px 8px;border-radius:999px;background:var(--red-l);color:var(--red-d);font-size:11px;font-weight:700}
+.pin{flex:none;width:44px;height:44px;margin:-8px -8px 0 0;display:flex;align-items:center;justify-content:center;color:#D6D1C6}
+.pin.on{color:#D9A21B}
+.streak{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.streak b{font-size:20px;font-weight:800;line-height:1.2}.streak b.zero{color:var(--red-d)}.streak b.good{color:var(--green-d)}
+.streak small{font-size:11px;color:var(--sub)}
+.wbar{width:64px;height:6px;border-radius:3px;background:#EFEAE0;overflow:hidden;display:block;flex:none}
+.wbar i{display:block;height:100%}
+.goal{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#F6F2EA;font-size:12px;font-weight:700;min-height:40px}
+.goal.won{background:var(--green-l);color:var(--green-d)}
+.goal .gb{flex:1;height:6px;border-radius:3px;background:#fff;overflow:hidden}
+.goal .gb i{display:block;height:100%;background:var(--orange)}.goal.won .gb i{background:var(--green)}
+.goal .next{padding:6px 10px;border-radius:8px;background:var(--green);color:#fff;font-size:12px;font-weight:700}
+.cells{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cell{justify-self:center;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--line);background:#fff;color:var(--sub);font-size:11px;font-weight:700}
+.cell.today{background:var(--today);border-color:var(--today-line)}
+.cell.done{background:var(--green-l);border-color:var(--green);color:var(--green-d)}
+.cell.rest{border-style:dashed;border-color:var(--rest);color:#8A7558;background:#fff}
+.bad-tab .cell{background:#EEF4F0;border-color:#EEF4F0}
+.bad-tab .cell.today{background:var(--today);border-color:var(--today-line)}
+.cell.fail,.bad-tab .cell.fail{background:var(--red);border-color:var(--red);color:#fff}
+.empty{text-align:center;color:var(--sub);font-size:14px;line-height:1.7;padding:36px 20px;background:#fff;border:1px dashed var(--line);border-radius:18px}
+.foot{margin:4px 0 0;font-size:12px;color:var(--sub);text-align:center;line-height:1.6}
+.page{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:10}
+.page .wrap{gap:16px;padding-top:calc(10px + env(safe-area-inset-top))}
+.scrim{position:fixed;inset:0;background:rgba(20,25,22,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:22px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet h2{margin:0;font-size:18px}
+.sheet p{margin:0 0 4px;font-size:13px;color:var(--sub);line-height:1.6}
+.lbtn{height:52px;border-radius:14px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px;padding:0 16px;text-align:left}
+.lbtn svg{color:var(--green-d)}
+.close{height:48px;color:var(--sub);font-size:15px}
+.dhead{display:flex;align-items:center;gap:4px;margin-left:-8px}
+.dhead h1{flex:1;margin:0;font-size:22px;font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
+.dhead .navbtn{color:var(--ink)}
+.kind{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--green-l);color:var(--green-d);flex:none}
+.kind.bad{background:var(--red-l);color:var(--red-d)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.stat span{font-size:11px;color:var(--sub)}.stat b{font-size:20px;font-weight:800}.stat b.warn{color:var(--red-d)}
+.cal{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.calhead{display:flex;align-items:center}.calhead h2{flex:1;margin:0;text-align:center;font-size:15px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calgrid .wd{text-align:center;font-size:11px;color:var(--sub)}
+.cd{height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;background:#F1EEE7;color:var(--sub)}
+.cd.done{background:var(--green);color:#fff;font-weight:700}
+.cd.fail{background:var(--red);color:#fff;font-weight:700}
+.cd.rest{background:#fff;border:1.5px dashed var(--rest);color:#8A7558}
+.cd.today{box-shadow:0 0 0 2px var(--ink)}
+.cd.future{background:transparent;color:#C9C4B8}
+.legend{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:4px;display:block}
+.sec{display:flex;flex-direction:column;gap:8px}
+.sec h2,.sec label{margin:0;font-size:14px;font-weight:700}
+.sec p{margin:0;font-size:12px;color:var(--sub);line-height:1.5}
+.settings{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.srow{display:flex;align-items:center;min-height:52px;gap:10px;font-size:15px}
+.srow span{flex:1}
+.switch{width:50px;height:30px;border-radius:15px;padding:3px;display:flex;background:#D6D1C6}
+.switch i{width:24px;height:24px;border-radius:50%;background:#fff;display:block}
+.switch.on{background:var(--green);justify-content:flex-end}
+textarea{width:100%;border:1px solid #E2DDD2;border-radius:14px;padding:12px 14px;font-size:15px;background:#fff;color:var(--ink);resize:vertical;min-height:84px}
+.del{height:48px;border-radius:14px;border:1px solid #E6C3BC;color:var(--red-d);font-size:15px;font-weight:700;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:30;max-width:90vw}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input id="importFile" class="sr" type="file" accept="application/json,.json" aria-label="백업 파일 선택">
+<script>
+'use strict';
+const KEY = 'habit-record-v1';
+const GOOD_GOALS = { free: { label: '자유', iv: 0 }, daily: { label: '매일', iv: 1 }, w3: { label: '주 3회', iv: 3 }, w2: { label: '주 2회', iv: 4 }, w1: { label: '주 1회', iv: 7 } };
+const BAD_GOALS = [[0, '없음'], [3, '3일'], [7, '1주'], [30, '30일']];
+const WD = '일월화수목금토';
+const SORTS = {
+  good: [['overdue', '오래 안 한 순'], ['name', '이름순'], ['manual', '추가한 순']],
+  bad: [['weight', '요즘 자주 무너지는 순'], ['streak', '짧게 참은 순'], ['name', '이름순'], ['manual', '추가한 순']]
+};
+const I = {
+  check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>',
+  x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  star: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.1 6.4 20l1.1-6.2L2.9 9.4l6.3-.9z"/></svg>',
+  left: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  right: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  down: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  save: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
+  up: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 20h16"/></svg>',
+  share: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
+  pen: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  flag: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>'
+};
+
+/* ---------- 날짜 ---------- */
+const pad = (n) => String(n).padStart(2, '0');
+const dkey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const diff = (a, b) => Math.round((a - b) / 864e5);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gName = (n) => n % 7 === 0 && n <= 28 ? (n / 7) + '주' : n + '일';
+
+/* ---------- 저장 ---------- */
+function blank() { return { v: 1, habits: [], records: {}, settings: { tab: 'good', sortGood: 'overdue', sortBad: 'weight', lastBackup: null } }; }
+function normalize(o) {
+  if (!o || !Array.isArray(o.habits) || typeof o.records !== 'object' || !o.records) throw new Error('형식이 맞지 않아요');
+  const out = blank();
+  const okDate = (k) => /^\d{4}-\d\d-\d\d$/.test(k);
+  const seen = new Set();
+  o.habits.forEach((h) => {
+    const id = String(h && h.id || '');
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    const type = h.type === 'bad' ? 'bad' : 'good';
+    out.habits.push({
+      id, type,
+      name: String(h.name || '').slice(0, 80) || '이름 없음',
+      pinned: !!h.pinned,
+      goal: GOOD_GOALS[h.goal] ? h.goal : 'free',
+      goalDays: Math.max(0, Math.min(3650, parseInt(h.goalDays, 10) || 0)),
+      memo: String(h.memo || '').slice(0, 5000),
+      created: okDate(h.created) ? h.created : dkey(today0())
+    });
+    const r = o.records[id] || {};
+    const clean = {};
+    Object.keys(r).forEach((k) => {
+      const v = r[k];
+      if (!okDate(k)) return;
+      if (type === 'good' && (v === 'done' || v === 'rest')) clean[k] = v;
+      if (type === 'bad' && v === 'fail') clean[k] = v;
+    });
+    out.records[id] = clean;
+  });
+  const s = o.settings || {};
+  if (s.tab === 'bad') out.settings.tab = 'bad';
+  if (SORTS.good.some((x) => x[0] === s.sortGood)) out.settings.sortGood = s.sortGood;
+  if (SORTS.bad.some((x) => x[0] === s.sortBad)) out.settings.sortBad = s.sortBad;
+  if (s.lastBackup && okDate(s.lastBackup)) out.settings.lastBackup = s.lastBackup;
+  return out;
+}
+function load() {
+  try { const raw = localStorage.getItem(KEY); return raw ? normalize(JSON.parse(raw)) : blank(); }
+  catch (e) { return blank(); }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { toast('저장하지 못했어요. 백업 파일을 내보내 두세요.'); }
+}
+
+let S = load();
+const ui = { tab: S.settings.tab, week: 0, detail: null, cal: null, sheet: false, addName: '', addGood: 'free', addBad: 7, order: { good: [], bad: [] } };
+const find = (id) => S.habits.find((h) => h.id === id);
+const recs = (id) => S.records[id] || (S.records[id] = {});
+
+/* ---------- 계산 ---------- */
+function startOf(h) {
+  let s = h.created;
+  Object.keys(recs(h.id)).forEach((k) => { if (k < s) s = k; });
+  return parse(s);
+}
+function goodInfo(h) {
+  const r = recs(h.id), t = today0();
+  let last = null;
+  Object.keys(r).forEach((k) => { if (r[k] === 'done' && (!last || k > last)) last = k; });
+  const from = last ? parse(last) : parse(h.created);
+  const n = Math.max(0, diff(t, from));
+  let eff = 0;
+  for (let i = 1; i <= n; i++) if (r[dkey(addDays(from, i))] !== 'rest') eff++;
+  const iv = GOOD_GOALS[h.goal].iv;
+  const late = iv > 0 && eff > iv;
+  const since = last ? diff(t, parse(last)) : null;
+  return { since, late, score: iv > 0 ? eff / iv : eff / 14 };
+}
+function goodBest(h) {
+  const r = recs(h.id), t = today0();
+  let d = startOf(h), run = 0, best = 0;
+  while (d <= t) {
+    const v = r[dkey(d)];
+    if (v === 'done') { run++; if (run > best) best = run; }
+    else if (v !== 'rest' && diff(t, d) > 0) run = 0;
+    d = addDays(d, 1);
+  }
+  return best;
+}
+function badInfo(h) {
+  const r = recs(h.id), t = today0();
+  let last = null, weight = 0, f30 = 0;
+  Object.keys(r).forEach((k) => {
+    if (r[k] !== 'fail') return;
+    if (!last || k > last) last = k;
+    const ago = diff(t, parse(k));
+    if (ago >= 0 && ago <= 60) weight += Math.pow(0.85, ago);
+    if (ago >= 0 && ago < 30) f30++;
+  });
+  const streak = Math.max(0, last ? diff(t, parse(last)) : diff(t, parse(h.created)));
+  return { streak, weight, f30, failedToday: last === dkey(t) };
+}
+function badBest(h) {
+  const r = recs(h.id), t = today0();
+  let d = addDays(startOf(h), 1), run = 0, best = 0;
+  while (d <= t) {
+    if (r[dkey(d)] === 'fail') run = 0; else { run++; if (run > best) best = run; }
+    d = addDays(d, 1);
+  }
+  return best;
+}
+
+/* ---------- 정렬: 앱 열 때 / 탭·정렬 바꿀 때만 다시 정렬 ---------- */
+function resort(tab) {
+  const list = S.habits.filter((h) => h.type === tab);
+  const mode = tab === 'good' ? S.settings.sortGood : S.settings.sortBad;
+  const info = {};
+  list.forEach((h, i) => { info[h.id] = Object.assign({ i }, tab === 'good' ? goodInfo(h) : badInfo(h)); });
+  const byName = (a, b) => a.name.localeCompare(b.name, 'ko');
+  list.sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    const A = info[a.id], B = info[b.id];
+    if (mode === 'overdue') return (B.score - A.score) || byName(a, b);
+    if (mode === 'weight') return (B.weight - A.weight) || (A.streak - B.streak) || byName(a, b);
+    if (mode === 'streak') return (A.streak - B.streak) || byName(a, b);
+    if (mode === 'name') return byName(a, b);
+    return A.i - B.i;
+  });
+  ui.order[tab] = list.map((h) => h.id);
+}
+function ordered(tab) {
+  const ids = ui.order[tab].filter((id) => { const h = find(id); return h && h.type === tab; });
+  S.habits.forEach((h) => { if (h.type === tab && !ids.includes(h.id)) ids.push(h.id); });
+  return ids.map(find);
+}
+
+/* ---------- 화면 ---------- */
+const app = document.getElementById('app');
+function render() {
+  const pg = app.querySelector('.page');
+  const keep = pg ? pg.scrollTop : 0;
+  app.innerHTML = renderMain() + (ui.detail ? renderDetail() : '') + (ui.sheet ? renderSheet() : '');
+  const np = app.querySelector('.page');
+  if (np) np.scrollTop = keep;
+  document.body.classList.toggle('lock', !!(ui.detail || ui.sheet));
+}
+
+function renderMain() {
+  const t = today0(), tab = ui.tab, good = tab === 'good';
+  const habits = ordered(tab);
+  const lb = S.settings.lastBackup;
+  const needBackup = S.habits.length > 0 && (!lb || diff(t, parse(lb)) >= 14);
+  const end = addDays(t, -7 * ui.week);
+  const days = [];
+  for (let i = 6; i >= 0; i--) days.push(addDays(end, -i));
+  const f = days[0], l = days[6];
+  let h = '<div class="wrap ' + tab + '-tab">';
+  h += '<header class="top"><div class="t"><span class="date">' + (t.getMonth() + 1) + '월 ' + t.getDate() + '일 ' + WD[t.getDay()] + '요일</span><h1>습관 기록</h1></div>' +
+    '<button class="iconbtn" data-act="sheet" aria-label="백업">' + I.save + (needBackup ? '<span class="dot"></span>' : '') + '</button></header>';
+  h += '<nav class="tabs"><button class="tab good ' + (good ? 'on' : '') + '" data-act="tab" data-v="good">' + I.check + '좋은 습관 지키기</button>' +
+    '<button class="tab bad ' + (!good ? 'on' : '') + '" data-act="tab" data-v="bad">' + I.x + '나쁜 습관 안 하기</button></nav>';
+
+  if (!good && habits.length) {
+    let wk = 0, prev = 0, clean = 0;
+    habits.forEach((x) => {
+      const r = recs(x.id);
+      Object.keys(r).forEach((k) => { const a = diff(t, parse(k)); if (a >= 0 && a < 7) wk++; else if (a >= 7 && a < 14) prev++; });
+      if (r[dkey(t)] !== 'fail') clean++;
+    });
+    h += '<section class="summary"><div><span class="l">최근 7일 ✗</span><span class="v">' + wk + '회</span></div>' +
+      '<div><span class="l">그 전 7일</span><span class="v">' + prev + '회</span></div>' +
+      '<div><span class="l">오늘 클린</span><span class="v">' + clean + ' / ' + habits.length + '</span></div></section>';
+  }
+
+  h += '<form class="add" data-form="add"><div class="row"><label class="sr" for="addName">새 습관 이름</label>' +
+    '<input id="addName" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="' + (good ? '새 습관 (예: 케이블 크런치)' : '끊고 싶은 습관 (예: 금연)') + '" value="' + esc(ui.addName) + '">' +
+    '<button class="btn" type="submit">추가</button></div><div class="chips"><span class="lb">목표</span>';
+  if (good) {
+    Object.keys(GOOD_GOALS).forEach((k) => { h += '<button type="button" class="chip ' + (ui.addGood === k ? 'on' : '') + '" data-act="addgoal" data-v="' + k + '">' + GOOD_GOALS[k].label + '</button>'; });
+  } else {
+    const std = BAD_GOALS.some((g) => g[0] === ui.addBad);
+    BAD_GOALS.forEach((g) => { h += '<button type="button" class="chip ' + (ui.addBad === g[0] ? 'on' : '') + '" data-act="addgoal" data-v="' + g[0] + '">' + g[1] + '</button>'; });
+    h += '<button type="button" class="chip ' + (!std ? 'on' : '') + '" data-act="addgoal" data-v="custom">' + (std ? '직접' : gName(ui.addBad)) + '</button>';
+  }
+  h += '</div></form>';
+
+  if (!habits.length) {
+    h += '<div class="empty">' + (good ? '지키고 싶은 습관을 위에 적어 추가해 보세요.<br>개수 제한은 없어요.' : '끊고 싶은 습관을 추가해 보세요.<br>참은 날은 그냥 두고, 했을 때만 ✗를 눌러요.') + '</div>';
+    return h + '</div>';
+  }
+
+  h += '<div class="weeknav"><button class="navbtn" data-act="week" data-v="1" aria-label="이전 주">' + I.left + '</button>' +
+    '<span class="ttl">' + (f.getMonth() + 1) + '월 ' + f.getDate() + '일 – ' + (l.getMonth() + 1) + '월 ' + l.getDate() + '일</span>' +
+    '<button class="navbtn" data-act="week" data-v="-1" aria-label="다음 주"' + (ui.week === 0 ? ' disabled' : '') + '>' + I.right + '</button></div>';
+  const mode = good ? S.settings.sortGood : S.settings.sortBad;
+  const pinnedN = habits.filter((x) => x.pinned).length;
+  h += '<div class="bar"><span>' + (good ? (pinnedN ? '고정 ' + pinnedN + '개 · ' : '') + '전체 ' + habits.length + '개' : '빈칸 = 참은 날 · 탭하면 ✗') + '</span>' +
+    '<button class="sortbtn" data-act="sort">정렬: ' + SORTS[tab].find((s) => s[0] === mode)[1] + I.down + '</button></div>';
+  h += '<div class="dayhead" aria-hidden="true">' + days.map((d) => {
+    const isT = diff(t, d) === 0;
+    return '<div class="' + (isT ? 'td' : '') + '"><span>' + (isT ? '오늘' : WD[d.getDay()]) + '</span><small>' + d.getDate() + '</small></div>';
+  }).join('') + '</div>';
+
+  h += '<div class="list">' + habits.map((x) => good ? goodCard(x, days, t) : badCard(x, days, t)).join('') + '</div>';
+  h += '<p class="foot">' + (good ? '동그라미 탭: 완료 → 휴식 → 비우기<br>이름을 누르면 월간 기록과 목표 설정' : '최근 ✗일수록 무겁게 쳐서 위로 올라와요<br>이름을 누르면 월간 기록과 목표 설정') + '</p>';
+  return h + '</div>';
+}
+
+function goodCard(x, days, t) {
+  const g = goodInfo(x), r = recs(x.id);
+  const last = g.since === null ? '아직 기록 없음' : g.since === 0 ? '오늘 함' : '마지막 ' + g.since + '일 전';
+  const goal = x.goal !== 'free' ? ' · 목표 ' + GOOD_GOALS[x.goal].label : '';
+  let h = '<div class="card ' + (g.late ? 'late' : '') + '"><div class="row">' +
+    '<button class="name" data-act="open" data-id="' + x.id + '"><span class="nm">' + esc(x.name) + '</span><span class="meta">' + last + goal + '</span></button>' +
+    (g.late ? '<span class="badge">목표 넘김</span>' : '') +
+    '<button class="pin ' + (x.pinned ? 'on' : '') + '" data-act="pin" data-id="' + x.id + '" aria-label="' + (x.pinned ? '고정 해제' : '맨 위에 고정') + '">' + I.star + '</button></div><div class="cells">';
+  days.forEach((d) => {
+    const k = dkey(d), v = r[k], isT = diff(t, d) === 0;
+    h += '<button class="cell ' + (v || '') + (isT && !v ? ' today' : '') + '" data-act="cell" data-id="' + x.id + '" data-k="' + k + '" aria-label="' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + (v === 'done' ? '완료' : v === 'rest' ? '휴식' : '기록 없음') + '">' +
+      (v === 'done' ? I.check : v === 'rest' ? '휴식' : '') + '</button>';
+  });
+  return h + '</div></div>';
+}
+
+function badCard(x, days, t) {
+  const b = badInfo(x), r = recs(x.id);
+  const w = Math.min(100, Math.round(b.weight / 2.5 * 100));
+  const wc = w > 60 ? 'var(--red)' : w > 30 ? 'var(--orange)' : '#9DB5A6';
+  let h = '<div class="card"><div class="row">' +
+    '<button class="name" data-act="open" data-id="' + x.id + '"><span class="nm">' + esc(x.name) + '</span>' +
+    '<span class="meta"><span class="wbar"><i style="width:' + w + '%;background:' + wc + '"></i></span>최근 30일 ✗ ' + b.f30 + '회</span></button>' +
+    '<div class="streak"><b class="' + (b.failedToday ? 'zero' : b.streak >= 7 ? 'good' : '') + '">' + b.streak + '일째</b><small>' + (b.failedToday ? '오늘 했어요' : '안 하는 중') + '</small></div></div>';
+  if (x.goalDays > 0) {
+    const won = b.streak >= x.goalDays;
+    const pct = Math.min(100, Math.round(b.streak / x.goalDays * 100));
+    h += '<div class="goal ' + (won ? 'won' : '') + '">' + I.flag + '<span>' + gName(x.goalDays) + (won ? ' 달성!' : ' 안 하기') + '</span><span class="gb"><i style="width:' + pct + '%"></i></span>' +
+      (won ? '<button class="next" data-act="nextgoal" data-id="' + x.id + '">다음: ' + gName(x.goalDays * 2) + '</button>' : '<span>' + b.streak + ' / ' + x.goalDays + '일</span>') + '</div>';
+  }
+  h += '<div class="cells">';
+  days.forEach((d) => {
+    const k = dkey(d), v = r[k], isT = diff(t, d) === 0;
+    h += '<button class="cell ' + (v ? 'fail' : '') + (isT && !v ? ' today' : '') + '" data-act="cell" data-id="' + x.id + '" data-k="' + k + '" aria-label="' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + (v ? '했음' : '참음') + '">' + (v ? I.x : '') + '</button>';
+  });
+  return h + '</div></div>';
+}
+
+function renderDetail() {
+  const x = find(ui.detail);
+  if (!x) return '';
+  const good = x.type === 'good', t = today0(), r = recs(x.id);
+  const y = ui.cal.y, m = ui.cal.m;
+  let monthN = 0;
+  Object.keys(r).forEach((k) => { const d = parse(k); if (d.getFullYear() === y && d.getMonth() === m && r[k] !== 'rest') monthN++; });
+  let h = '<div class="page" role="dialog" aria-label="' + esc(x.name) + ' 상세"><div class="wrap">';
+  h += '<header class="dhead"><button class="navbtn" data-act="back" aria-label="뒤로">' + I.left + '</button><h1>' + esc(x.name) + '</h1>' +
+    '<span class="kind ' + (good ? '' : 'bad') + '">' + (good ? '좋은 습관' : '나쁜 습관') + '</span>' +
+    '<button class="navbtn" data-act="rename" aria-label="이름 수정">' + I.pen + '</button></header>';
+  if (good) {
+    const g = goodInfo(x);
+    h += '<section class="stats"><div class="stat"><span>마지막</span><b class="' + (g.late ? 'warn' : '') + '">' + (g.since === null ? '없음' : g.since === 0 ? '오늘' : g.since + '일 전') + '</b></div>' +
+      '<div class="stat"><span>' + (m + 1) + '월 완료</span><b>' + monthN + '회</b></div><div class="stat"><span>최장 연속</span><b>' + goodBest(x) + '일</b></div></section>';
+  } else {
+    const b = badInfo(x);
+    h += '<section class="stats"><div class="stat"><span>지금</span><b class="' + (b.failedToday ? 'warn' : '') + '">' + b.streak + '일째</b></div>' +
+      '<div class="stat"><span>최장 클린</span><b>' + badBest(x) + '일</b></div><div class="stat"><span>' + (m + 1) + '월 ✗</span><b>' + monthN + '회</b></div></section>';
+  }
+  const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
+  const isNow = y === t.getFullYear() && m === t.getMonth();
+  h += '<section class="cal"><div class="calhead"><button class="navbtn" data-act="cal" data-v="-1" aria-label="이전 달">' + I.left + '</button><h2>' + y + '년 ' + (m + 1) + '월</h2>' +
+    '<button class="navbtn" data-act="cal" data-v="1" aria-label="다음 달"' + (isNow ? ' disabled' : '') + '>' + I.right + '</button></div><div class="calgrid">';
+  '월화수목금토일'.split('').forEach((w) => { h += '<span class="wd">' + w + '</span>'; });
+  for (let i = 0; i < off; i++) h += '<span></span>';
+  for (let d = 1; d <= dim; d++) {
+    const dt = new Date(y, m, d), k = dkey(dt), v = r[k], fut = dt > t;
+    h += '<button class="cd ' + (fut ? 'future' : (v || '')) + (diff(t, dt) === 0 ? ' today' : '') + '"' + (fut ? ' disabled' : ' data-act="cell" data-id="' + x.id + '" data-k="' + k + '"') +
+      ' aria-label="' + (m + 1) + '월 ' + d + '일' + (v === 'done' ? ' 완료' : v === 'rest' ? ' 휴식' : v === 'fail' ? ' 했음' : '') + '">' + d + '</button>';
+  }
+  h += '</div><div class="legend">' + (good
+    ? '<span><i style="background:var(--green)"></i>완료</span><span><i style="border:1.5px dashed var(--rest)"></i>휴식 · 부상</span><span><i style="background:#F1EEE7"></i>기록 없음</span>'
+    : '<span><i style="background:var(--red)"></i>했음 ✗</span><span><i style="background:#F1EEE7"></i>참음</span>') + '</div></section>';
+
+  h += '<section class="sec"><h2>' + (good ? '목표 주기' : '목표') + '</h2><div class="chips dchips">';
+  if (good) {
+    Object.keys(GOOD_GOALS).forEach((k) => { h += '<button class="chip ' + (x.goal === k ? 'on' : '') + '" data-act="dgoal" data-v="' + k + '">' + GOOD_GOALS[k].label + '</button>'; });
+    h += '</div><p>이 주기를 넘기면 목록에 ‘목표 넘김’이 붙고 위로 올라와요. 휴식 · 부상 날은 계산에서 빠져요.</p></section>';
+  } else {
+    const std = BAD_GOALS.some((g) => g[0] === x.goalDays);
+    BAD_GOALS.forEach((g) => { h += '<button class="chip ' + (x.goalDays === g[0] ? 'on' : '') + '" data-act="dgoal" data-v="' + g[0] + '">' + g[1] + '</button>'; });
+    h += '<button class="chip ' + (!std ? 'on' : '') + '" data-act="dgoal" data-v="custom">' + (std ? '직접' : gName(x.goalDays)) + '</button>';
+    h += '</div><p>마지막 ✗ 이후로 며칠 연속 참는 게 목표예요. ✗를 누르면 처음부터 다시 세요.</p></section>';
+  }
+  h += '<section class="settings"><div class="srow"><span>맨 위에 고정</span><button class="switch ' + (x.pinned ? 'on' : '') + '" role="switch" aria-checked="' + x.pinned + '" aria-label="맨 위에 고정" data-act="pin" data-id="' + x.id + '"><i></i></button></div></section>';
+  h += '<section class="sec"><label for="memo">메모</label><textarea id="memo" rows="3" placeholder="' + (good ? '세트 수, 무게, 느낀 점…' : '언제 무너지는지, 대신 할 것…') + '">' + esc(x.memo) + '</textarea></section>';
+  h += '<button class="del" data-act="del">이 습관 삭제</button>';
+  return h + '</div></div>';
+}
+
+function renderSheet() {
+  const lb = S.settings.lastBackup;
+  const canShare = !!(navigator.canShare && window.File);
+  return '<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-label="백업">' +
+    '<h2>백업</h2><p>기록은 이 폰의 브라우저 안에만 저장돼요. 앱을 지우거나 사이트 데이터를 지우면 사라지니, 가끔 파일로 내보내 두세요.<br>마지막 백업: ' + (lb ? lb : '아직 없음') + '</p>' +
+    '<button class="lbtn" data-act="export">' + I.save + '백업 파일 저장하기</button>' +
+    (canShare ? '<button class="lbtn" data-act="share">' + I.share + '공유로 보내기 (드라이브 · 카톡 등)</button>' : '') +
+    '<button class="lbtn" data-act="import">' + I.up + '백업 파일 불러오기</button>' +
+    '<button class="close" data-act="closesheet">닫기</button></div></div>';
+}
+
+/* ---------- 동작 ---------- */
+function toggle(id, k) {
+  const x = find(id); if (!x) return;
+  const r = recs(id), v = r[k];
+  const n = x.type === 'good' ? (!v ? 'done' : v === 'done' ? 'rest' : null) : (v ? null : 'fail');
+  if (n) r[k] = n; else delete r[k];
+  save();
+}
+function askDays(cur) {
+  const s = prompt('며칠 동안 안 하기를 목표로 할까요? (숫자)', cur > 0 ? String(cur) : '14');
+  if (s === null) return null;
+  const n = parseInt(s, 10);
+  if (!(n >= 1 && n <= 3650)) { toast('1~3650 사이 숫자로 적어 주세요'); return null; }
+  return n;
+}
+function openLayer(kind) { history.pushState({ layer: kind }, ''); }
+function closeLayer() {
+  if (history.state && history.state.layer) history.back();
+  else { ui.detail = null; ui.sheet = false; resort(ui.tab); render(); }
+}
+function markBackup() { S.settings.lastBackup = dkey(today0()); save(); render(); toast('백업 파일을 만들었어요'); }
+function backupFile() {
+  const name = 'habit-backup-' + dkey(today0()) + '.json';
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  return { name, blob };
+}
+let toastT;
+function toast(msg) {
+  let el = document.querySelector('.toast');
+  if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = msg;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.remove(), 2200);
+}
+
+const acts = {
+  tab(d) { ui.tab = d.v; S.settings.tab = d.v; ui.week = 0; save(); resort(d.v); render(); window.scrollTo(0, 0); },
+  week(d) { ui.week = Math.max(0, ui.week + Number(d.v)); render(); },
+  sort() {
+    const list = SORTS[ui.tab], k = ui.tab === 'good' ? 'sortGood' : 'sortBad';
+    const i = list.findIndex((s) => s[0] === S.settings[k]);
+    S.settings[k] = list[(i + 1) % list.length][0];
+    save(); resort(ui.tab); render();
+  },
+  addgoal(d) {
+    if (ui.tab === 'good') ui.addGood = d.v;
+    else if (d.v === 'custom') { const n = askDays(ui.addBad); if (n === null) return; ui.addBad = n; }
+    else ui.addBad = Number(d.v);
+    render();
+  },
+  cell(d) { toggle(d.id, d.k); render(); },
+  pin(d) { const x = find(d.id); x.pinned = !x.pinned; save(); resort(x.type); render(); },
+  nextgoal(d) { const x = find(d.id); x.goalDays = Math.min(3650, x.goalDays * 2); save(); render(); toast('새 목표: ' + gName(x.goalDays)); },
+  open(d) { const t = today0(); ui.detail = d.id; ui.cal = { y: t.getFullYear(), m: t.getMonth() }; openLayer('detail'); render(); },
+  back() { closeLayer(); },
+  cal(d) { const nd = new Date(ui.cal.y, ui.cal.m + Number(d.v), 1); ui.cal = { y: nd.getFullYear(), m: nd.getMonth() }; render(); },
+  dgoal(d) {
+    const x = find(ui.detail);
+    if (x.type === 'good') x.goal = d.v;
+    else if (d.v === 'custom') { const n = askDays(x.goalDays); if (n === null) return; x.goalDays = n; }
+    else x.goalDays = Number(d.v);
+    save(); render();
+  },
+  rename() {
+    const x = find(ui.detail);
+    const s = prompt('새 이름', x.name);
+    if (s === null || !s.trim()) return;
+    x.name = s.trim().slice(0, 80); save(); render();
+  },
+  del() {
+    const x = find(ui.detail);
+    if (!confirm('‘' + x.name + '’와 그동안의 기록을 모두 지울까요?')) return;
+    S.habits = S.habits.filter((h) => h.id !== x.id);
+    delete S.records[x.id];
+    save(); closeLayer(); toast('삭제했어요');
+  },
+  sheet() { ui.sheet = true; openLayer('sheet'); render(); },
+  scrim(d, e) { if (e.target.classList.contains('scrim')) closeLayer(); },
+  closesheet() { closeLayer(); },
+  export() {
+    const f = backupFile(), a = document.createElement('a');
+    a.href = URL.createObjectURL(f.blob); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    markBackup();
+  },
+  async share() {
+    const f = backupFile(), file = new File([f.blob], f.name, { type: 'application/json' });
+    try {
+      if (!navigator.canShare({ files: [file] })) { acts.export(); return; }
+      await navigator.share({ files: [file], title: f.name });
+      markBackup();
+    } catch (e) { if (e.name !== 'AbortError') acts.export(); }
+  },
+  import() { document.getElementById('importFile').click(); }
+};
+
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const fn = acts[b.dataset.act];
+  if (fn) fn(b.dataset, e);
+});
+app.addEventListener('input', (e) => {
+  if (e.target.id === 'addName') ui.addName = e.target.value;
+  if (e.target.id === 'memo') { const x = find(ui.detail); if (x) { x.memo = e.target.value.slice(0, 5000); save(); } }
+});
+app.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = ui.addName.trim();
+  if (!name) return;
+  const tab = ui.tab;
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  S.habits.push({ id, type: tab, name: name.slice(0, 80), pinned: false, goal: tab === 'good' ? ui.addGood : 'free', goalDays: tab === 'bad' ? ui.addBad : 0, memo: '', created: dkey(today0()) });
+  S.records[id] = {};
+  ui.addName = '';
+  save(); resort(tab);
+  ui.order[tab] = [id].concat(ui.order[tab].filter((x) => x !== id));
+  render();
+  toast('‘' + name.slice(0, 20) + '’ 추가했어요');
+});
+document.getElementById('importFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const data = normalize(JSON.parse(await file.text()));
+    if (!confirm('지금 기록을 이 파일 내용(습관 ' + data.habits.length + '개)으로 바꿀까요?')) return;
+    S = data; ui.tab = S.settings.tab; save();
+    resort('good'); resort('bad');
+    closeLayer(); render(); toast('불러왔어요');
+  } catch (err) { toast('불러오지 못했어요: 이 앱의 백업 파일인지 확인해 주세요'); }
+});
+window.addEventListener('popstate', () => {
+  if (ui.sheet) ui.sheet = false;
+  else if (ui.detail) { ui.detail = null; resort(ui.tab); }
+  render();
+});
+let lastDay = dkey(today0());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const now = dkey(today0());
+  if (now !== lastDay) { lastDay = now; ui.week = 0; }
+  resort('good'); resort('bad'); render();
+});
+
+resort('good'); resort('bad'); render();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
